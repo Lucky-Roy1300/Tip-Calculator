@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beautiful Tip Calculator</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #a18cd1, #fbc2eb);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      backdrop-filter: blur(20px);
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2rem;
+      border-radius: 25px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+      width: 360px;
+      text-align: center;
+      color: black;
+      animation: fadeIn 0.6s ease;
+    }
+    @keyframes fadeIn {
+      from {opacity:0; transform: translateY(20px)}
+      to {opacity:1; transform: translateY(0)}
+    }
+    h2 {
+      margin-bottom: 0.5rem;
+      font-size: 1.8rem;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+      opacity: 0.85;
+    }
+    input, button {
+      width: 100%;
+      padding: 0.75rem;
+      margin: 0.5rem 0;
+      border-radius: 15px;
+      border: none;
+      font-size: 1rem;
+      outline: none;
+    }
+    input {
+      background: rgba(255,255,255,0.3);
+      color: black;
+      text-align: center;
+    }
+    input::placeholder {
+      color: black;
+    }
+    .tip-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .tip-buttons button {
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .tip-buttons button.active, .tip-buttons button:hover {
+      background: linear-gradient(135deg, #a18cd1, #fbc2eb);
+      transform: scale(1.05);
+    }
+    .results {
+      background: rgba(255, 255, 255, 0.25);
+      padding: 1.5rem;
+      border-radius: 20px;
+      margin-top: 1.5rem;
+      text-align: left;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: black;
+      box-shadow: inset 0 0 15px rgba(255,255,255,0.1);
+    }
+    .results p {
+      display: flex;
+      justify-content: space-between;
+      margin: 0.8rem 0;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+    .results span {
+      font-size: 1.3rem;
+      color: black;
+    }
+    .reset-btn {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      font-weight: bold;
+      border: none;
+      margin-top: 1.5rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      padding: 0.9rem;
+    }
+    .reset-btn:hover {
+      background: linear-gradient(135deg, #764ba2, #667eea);
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>💸 Tip Calculator</h2>
+    <p class="subtitle">Quickly split your bill and calculate tips in <strong>Rupees</strong>.</p>
+
+    <input type="number" id="billAmount" placeholder="Bill Amount (₹)" />
+
+    <div class="tip-buttons">
+      <button data-tip="10">10%</button>
+      <button data-tip="15">15%</button>
+      <button data-tip="20">20%</button>
+      <button data-tip="25">25%</button>
+      <button data-tip="30">30%</button>
+      <button id="customTip">Custom</button>
+    </div>
+
+    <input type="number" id="peopleCount" placeholder="Number of People 👥" min="1" value="1" />
+
+    <div class="results">
+      <p>Tip per Person: <span id="tipPerPerson">₹0.00</span></p>
+      <p>Total per Person: <span id="totalPerPerson">₹0.00</span></p>
+    </div>
+
+    <button class="reset-btn" onclick="resetCalc()">🔄 Reset</button>
+  </div>
+
+  <script>
+    const billInput = document.getElementById('billAmount');
+    const peopleInput = document.getElementById('peopleCount');
+    const tipButtons = document.querySelectorAll('.tip-buttons button');
+    const tipPerPerson = document.getElementById('tipPerPerson');
+    const totalPerPerson = document.getElementById('totalPerPerson');
+    let tipPercent = 0;
+
+    tipButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tipButtons.forEach(b => b.classList.remove('active'));
+        if (btn.id === 'customTip') {
+          let custom = prompt('Enter custom tip percentage:');
+          tipPercent = parseFloat(custom) || 0;
+          btn.classList.add('active');
+        } else {
+          tipPercent = parseFloat(btn.dataset.tip);
+          btn.classList.add('active');
+        }
+        calculate();
+      });
+    });
+
+    [billInput, peopleInput].forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+
+    function animateValue(element, start, end, duration, prefix = "₹") {
+      let startTimestamp = null;
+      const step = (timestamp) => {
+        if (!startTimestamp) startTimestamp = timestamp;
+        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+        element.textContent = prefix + (progress * (end - start) + start).toFixed(2);
+        if (progress < 1) {
+          window.requestAnimationFrame(step);
+        }
+      };
+      window.requestAnimationFrame(step);
+    }
+
+    function calculate() {
+      let bill = parseFloat(billInput.value);
+      let people = parseInt(peopleInput.value);
+      if (isNaN(bill) || isNaN(people) || people <= 0) {
+        tipPerPerson.textContent = "₹0.00";
+        totalPerPerson.textContent = "₹0.00";
+        return;
+      }
+      let tip = (bill * tipPercent) / 100;
+      let total = bill + tip;
+      animateValue(tipPerPerson, 0, tip / people, 500);
+      animateValue(totalPerPerson, 0, total / people, 500);
+    }
+
+    function resetCalc() {
+      billInput.value = '';
+      peopleInput.value = 1;
+      tipPercent = 0;
+      tipButtons.forEach(b => b.classList.remove('active'));
+      tipPerPerson.textContent = "₹0.00";
+      totalPerPerson.textContent = "₹0.00";
+    }
+  </script>
+</body>
+</h
